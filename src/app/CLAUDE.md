@@ -1,0 +1,42 @@
+# src/app/
+> L2 | 父级: /Users/nora/Desktop/JP SEO+Website analytics/30x-seo-dashboard/CLAUDE.md
+
+App-router surface. Each top-level directory is a route segment; each
+`api/<name>/route.ts` is a JSON endpoint. Server components read
+`@/lib/agent-data` directly — client components only exist when they
+need local state.
+
+## Pages
+
+page.tsx:          Redirects `/` → `/ops`
+layout.tsx:        Root layout — Nav + max-w-7xl container
+ops/page.tsx:      DECIDE surface. Server-rendered tick rollup + verdicts
+                   (applied/vetoes). Delegates the approval UI to
+                   `ops/ops-actions.tsx`, a client island.
+ops/ops-actions.tsx: Client component — hosts local approve/reject state
+findings/page.tsx: Server-rendered list of every finding from the latest
+                   tick, sorted by severity × confidence. The SENSE window
+proposals/page.tsx: Server-rendered list of every sandbox proposal with
+                   diff preview, rationale, NSM impact, and verdict
+                   (applied PR link / veto reason / staged). The PROPOSE
+                   + VERIFY + APPLY window
+daily/page.tsx:    Legacy daily metrics view (mock-backed for now)
+visibility/page.tsx: Legacy rank/visibility view (mock-backed for now)
+logs/page.tsx:     Tick ledger entries rendered as log rows
+
+## API routes (JSON over GET)
+
+api/status/route.ts:    `{ connected, memoryStats, domain }`
+api/actions/route.ts:   legacy pending action list (derived from findings)
+api/logs/route.ts:      derived from tick ledger
+api/findings/route.ts:  raw Phase 2/3 findings list
+api/proposals/route.ts: proposals + vetoes + applied join
+api/ticks/route.ts:     current tick summary + full history
+
+## Laws
+- Pages are server components unless they need state → split a client island
+- No page reads the filesystem directly; go through `@/lib/agent-data`
+- `export const dynamic = "force-dynamic"` on every page that reads agent
+  data — we never want a stale cached snapshot
+
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

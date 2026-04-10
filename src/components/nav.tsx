@@ -8,10 +8,14 @@ import {
   Eye,
   ScrollText,
   Plane,
+  Search,
+  GitPullRequest,
 } from "lucide-react";
 
 const links = [
   { href: "/ops", label: "Ops", icon: LayoutDashboard },
+  { href: "/findings", label: "Findings", icon: Search },
+  { href: "/proposals", label: "Proposals", icon: GitPullRequest },
   { href: "/daily", label: "Daily", icon: Newspaper },
   { href: "/visibility", label: "Visibility", icon: Eye },
   { href: "/logs", label: "Logs", icon: ScrollText },
