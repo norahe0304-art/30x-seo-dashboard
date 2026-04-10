@@ -130,6 +130,13 @@ export interface DashboardTickSummary {
   errors: Array<{ stage: string; source?: string; analyzer?: string; error: string }>;
 }
 
+export type ProposalStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "applied"
+  | "failed";
+
 export interface DashboardProposal {
   finding_id: string;
   signal: string;
@@ -147,6 +154,16 @@ export interface DashboardProposal {
     window: string;
     source: string;
   };
+
+  /* HITL state machine — written by sandbox executor, flipped by
+     /api/decide, finalised by the apply cron. Older sandbox files
+     that predate the state machine get normalised to "pending". */
+  status: ProposalStatus;
+  decided_by: string | null;
+  decided_at: string | null;
+  applied_at: string | null;
+  pr_url: string | null;
+  error: string | null;
 }
 
 export interface DashboardTickHistoryEntry {
@@ -246,9 +263,19 @@ export async function loadProposals(): Promise<DashboardProposal[]> {
   for (const tick of tickDirs) {
     const files = await listJSONFiles(path.join(SANDBOX_DIR, tick));
     for (const f of files) {
-      const p = await readJSON<Omit<DashboardProposal, "tick">>(f);
-      if (!p) continue;
-      out.push({ ...p, tick });
+      const p = await readJSON<Partial<DashboardProposal>>(f);
+      if (!p || !p.finding_id) continue;
+      // Normalise older proposals (pre-HITL) so everything has a status.
+      out.push({
+        ...(p as DashboardProposal),
+        tick,
+        status: (p.status as ProposalStatus) ?? "pending",
+        decided_by: p.decided_by ?? null,
+        decided_at: p.decided_at ?? null,
+        applied_at: p.applied_at ?? null,
+        pr_url: p.pr_url ?? null,
+        error: p.error ?? null,
+      });
     }
   }
   return out;

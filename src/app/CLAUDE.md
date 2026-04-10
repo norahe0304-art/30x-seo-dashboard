@@ -10,10 +10,14 @@ need local state.
 
 page.tsx:          Redirects `/` → `/ops`
 layout.tsx:        Root layout — Nav + max-w-7xl container
-ops/page.tsx:      DECIDE surface. Server-rendered tick rollup + verdicts
-                   (applied/vetoes). Delegates the approval UI to
-                   `ops/ops-actions.tsx`, a client island.
-ops/ops-actions.tsx: Client component — hosts local approve/reject state
+ops/page.tsx:      DECIDE surface. Server-rendered 5-state HITL rollup
+                   (pending/approved/applied/rejected/failed) over the
+                   real sandbox proposal queue. Delegates the pending
+                   cards to `ops/ops-actions.tsx`.
+ops/ops-actions.tsx: Client island — OpsQueue renders pending proposals
+                   with Approve/Reject buttons that POST /api/decide
+                   and call router.refresh() on success. No local-only
+                   state — the sandbox file is the source of truth.
 findings/page.tsx: Server-rendered list of every finding from the latest
                    tick, sorted by severity × confidence. The SENSE window
 proposals/page.tsx: Server-rendered list of every sandbox proposal with
@@ -32,6 +36,9 @@ api/logs/route.ts:      derived from tick ledger
 api/findings/route.ts:  raw Phase 2/3 findings list
 api/proposals/route.ts: proposals + vetoes + applied join
 api/ticks/route.ts:     current tick summary + full history
+api/decide/route.ts:    POST { finding_id, tick, decision } — flips the
+                        sandbox proposal file to approved|rejected.
+                        The HITL hand-off to the apply cron.
 
 ## Laws
 - Pages are server components unless they need state → split a client island

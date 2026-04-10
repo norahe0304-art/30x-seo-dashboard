@@ -1,30 +1,47 @@
 /**
- * [INPUT]:  @/lib/agent-data loadTickSummary + loadActions
- * [OUTPUT]: Server-rendered /ops page — headline tick summary
- *           (fired signals, counts, vetoes, applied) on top of the
- *           existing approval UI, which is delegated to a client
- *           sub-component so it can still host local state.
- * [POS]:    The DECIDE surface in the Sense→Propose→Decide flow.
- *           Now reflects real TS-agent state, not static mocks.
+ * [INPUT]: @/lib/agent-data loadTickSummary + loadProposals
+ * [OUTPUT]: Server-rendered /ops page — the human decision surface of
+ *          the HITL loop. Shows the real pending proposal queue from
+ *          sandbox/proposals, each with a working Approve/Reject
+ *          button wired through /api/decide.
+ * [POS]: The DECIDE surface in Sense → Propose → Verify → **Decide** →
+ *        Apply. Unlike the earlier draft this page no longer invents
+ *        actions from findings.json — a proposal only appears here
+ *        once it has survived the verifier chain.
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
 import { Card, SectionHeader } from "@/components/card";
-import { Clock, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
-import { loadTickSummary, loadActions } from "@/lib/agent-data";
-import { OpsActions } from "./ops-actions";
+import {
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Send,
+} from "lucide-react";
+import { loadTickSummary, loadProposals } from "@/lib/agent-data";
+import { OpsQueue } from "./ops-actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function OpsPage() {
-  const [tick, actions] = await Promise.all([loadTickSummary(), loadActions()]);
+  const [tick, proposals] = await Promise.all([
+    loadTickSummary(),
+    loadProposals(),
+  ]);
+
+  const pending = proposals.filter((p) => p.status === "pending");
+  const approved = proposals.filter((p) => p.status === "approved");
+  const applied = proposals.filter((p) => p.status === "applied");
+  const rejected = proposals.filter((p) => p.status === "rejected");
+  const failed = proposals.filter((p) => p.status === "failed");
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <SectionHeader
           title="Agent Ops"
-          subtitle="Review and approve Agent recommendations"
+          subtitle="Human-in-the-loop queue · verifier chain has already approved these diffs"
         />
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-card border border-border">
@@ -37,106 +54,173 @@ export default async function OpsPage() {
         </div>
       </div>
 
-      {/* Phase 2/3 tick rollup */}
-      {tick && (
-        <div className="grid grid-cols-6 gap-4">
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-white">
-              {tick.counts.total}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              Findings
-            </div>
+      {/* Queue rollup */}
+      <div className="grid grid-cols-5 gap-4">
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <div className="text-2xl font-semibold text-accent-yellow">
+            {pending.length}
           </div>
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-accent-blue">
-              {tick.counts.new}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              New
-            </div>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-accent-yellow">
-              {tick.counts.proposed}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              Proposed
-            </div>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-accent-red">
-              {tick.counts.vetoes}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              Vetoed
-            </div>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-accent-green">
-              {tick.counts.applied}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              Applied
-            </div>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-4 text-center">
-            <div className="text-2xl font-semibold text-muted">
-              {tick.fired_signals.length}
-            </div>
-            <div className="text-xs text-muted uppercase tracking-wider mt-1">
-              Signals
-            </div>
+          <div className="text-xs text-muted uppercase tracking-wider mt-1">
+            Pending
           </div>
         </div>
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <div className="text-2xl font-semibold text-accent-blue">
+            {approved.length}
+          </div>
+          <div className="text-xs text-muted uppercase tracking-wider mt-1">
+            Approved
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <div className="text-2xl font-semibold text-accent-green">
+            {applied.length}
+          </div>
+          <div className="text-xs text-muted uppercase tracking-wider mt-1">
+            Applied
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <div className="text-2xl font-semibold text-muted">
+            {rejected.length}
+          </div>
+          <div className="text-xs text-muted uppercase tracking-wider mt-1">
+            Rejected
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <div className="text-2xl font-semibold text-accent-red">
+            {failed.length}
+          </div>
+          <div className="text-xs text-muted uppercase tracking-wider mt-1">
+            Failed
+          </div>
+        </div>
+      </div>
+
+      {/* Info strip — explains how the HITL loop works */}
+      {proposals.length === 0 && (
+        <Card>
+          <p className="text-muted text-sm">
+            No proposals in the queue yet. Run{" "}
+            <code className="text-accent-blue">
+              tsx scripts/seo-tick.ts jetpartners.aero --phase2 --apply
+            </code>{" "}
+            to populate. The daily cron will do this automatically once it
+            is armed.
+          </p>
+        </Card>
       )}
 
-      {/* Verifier verdicts */}
-      {tick && (tick.vetoes.length > 0 || tick.applied.length > 0) && (
+      {/* Approved-waiting-for-apply strip */}
+      {approved.length > 0 && (
         <Card>
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-accent-yellow" />
-            <h3 className="text-white font-semibold">Latest verdicts</h3>
+          <div className="flex items-center gap-2 mb-3">
+            <Send className="w-4 h-4 text-accent-blue" />
+            <h3 className="text-white font-semibold">
+              Approved · waiting for apply cron ({approved.length})
+            </h3>
           </div>
-          <div className="space-y-3">
-            {tick.applied.map((a) => (
+          <p className="text-xs text-muted mb-3">
+            The apply cron picks these up every 10 minutes. Run{" "}
+            <code className="text-accent-blue">
+              tsx scripts/apply-approved.ts jetpartners.aero
+            </code>{" "}
+            to ship immediately.
+          </p>
+          <div className="space-y-2">
+            {approved.map((p) => (
               <div
-                key={`a-${a.finding_id}`}
-                className="flex items-start gap-3 text-sm border border-border rounded-xl p-3"
+                key={`${p.tick}-${p.finding_id}`}
+                className="flex items-center gap-2 text-xs font-mono border border-border rounded-xl p-2"
               >
-                <CheckCircle2
-                  className={`w-4 h-4 mt-0.5 ${
-                    a.ok ? "text-accent-green" : "text-accent-red"
-                  }`}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-white font-mono text-xs">
-                    {a.finding_id} · {a.executor}
-                  </div>
-                  <div className="text-muted text-xs break-all">{a.note}</div>
-                </div>
-              </div>
-            ))}
-            {tick.vetoes.map((v) => (
-              <div
-                key={`v-${v.finding_id}-${v.verifier}`}
-                className="flex items-start gap-3 text-sm border border-border rounded-xl p-3"
-              >
-                <XCircle className="w-4 h-4 mt-0.5 text-accent-red" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-white font-mono text-xs">
-                    {v.finding_id} · {v.verifier}
-                  </div>
-                  <div className="text-muted text-xs">{v.reason}</div>
-                </div>
+                <Send className="w-3 h-3 text-accent-blue" />
+                <span className="text-white">{p.signal}</span>
+                <span className="text-muted">·</span>
+                <span className="text-muted truncate">{p.locator}</span>
               </div>
             ))}
           </div>
         </Card>
       )}
 
-      {/* Approval UI — delegated to client component */}
-      <OpsActions initialActions={actions} />
+      {/* Applied strip — real PR links */}
+      {applied.length > 0 && (
+        <Card>
+          <div className="flex items-center gap-2 mb-3">
+            <CheckCircle2 className="w-4 h-4 text-accent-green" />
+            <h3 className="text-white font-semibold">
+              Applied ({applied.length})
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {applied.map((p) => (
+              <div
+                key={`${p.tick}-${p.finding_id}`}
+                className="flex items-center gap-2 text-xs font-mono border border-border rounded-xl p-2"
+              >
+                <CheckCircle2 className="w-3 h-3 text-accent-green" />
+                <span className="text-white">{p.signal}</span>
+                <span className="text-muted">·</span>
+                <span className="text-muted truncate flex-1">{p.locator}</span>
+                {p.pr_url && (
+                  <a
+                    href={p.pr_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent-blue underline hover:text-white"
+                  >
+                    PR
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Failed strip */}
+      {failed.length > 0 && (
+        <Card>
+          <div className="flex items-center gap-2 mb-3">
+            <XCircle className="w-4 h-4 text-accent-red" />
+            <h3 className="text-white font-semibold">
+              Failed ({failed.length})
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {failed.map((p) => (
+              <div
+                key={`${p.tick}-${p.finding_id}`}
+                className="text-xs font-mono border border-border rounded-xl p-2"
+              >
+                <div className="flex items-center gap-2">
+                  <XCircle className="w-3 h-3 text-accent-red" />
+                  <span className="text-white">{p.signal}</span>
+                  <span className="text-muted">·</span>
+                  <span className="text-muted truncate">{p.locator}</span>
+                </div>
+                {p.error && (
+                  <div className="text-accent-red mt-1 pl-5">{p.error}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Pending queue — the actual Approve/Reject UI */}
+      {pending.length > 0 && (
+        <Card>
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="w-4 h-4 text-accent-yellow" />
+            <h3 className="text-white font-semibold">
+              Awaiting Your Decision ({pending.length})
+            </h3>
+          </div>
+          <OpsQueue proposals={pending} />
+        </Card>
+      )}
     </div>
   );
 }
