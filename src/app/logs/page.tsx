@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, SectionHeader } from "@/components/card";
+import { Card, SectionHeader, DemoDataBadge } from "@/components/card";
 import {
   CheckCircle,
   XCircle,
@@ -101,6 +101,7 @@ export default function LogsPage() {
       <SectionHeader
         title="Agent Logs"
         subtitle="Execution history and skill performance"
+        badge={<DemoDataBadge />}
       />
 
       {/* Summary */}

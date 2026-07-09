@@ -125,9 +125,9 @@ export default async function FindingsPage() {
       ) : (
         <Card>
           <p className="text-muted text-sm">
-            No findings yet. Run{" "}
-            <code className="text-accent-blue">tsx scripts/seo-tick.ts jetpartners.aero --phase2</code>{" "}
-            to populate this page.
+            No findings yet. This dashboard only reads what the seo-ops agent
+            writes to <code className="text-accent-blue">$AGENT_DATA_DIR</code> —
+            trigger a tick from the agent itself to populate this page.
           </p>
         </Card>
       )}

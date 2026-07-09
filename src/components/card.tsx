@@ -51,16 +51,32 @@ export function MetricCard({
   );
 }
 
+export function DemoDataBadge() {
+  return (
+    <span
+      title="This page renders static sample data, not a live seo-ops agent feed"
+      className="inline-block text-[10px] uppercase tracking-widest text-accent-yellow bg-accent-yellow/10 border border-accent-yellow/30 rounded-full px-2 py-0.5 align-middle"
+    >
+      Demo data
+    </span>
+  );
+}
+
 export function SectionHeader({
   title,
   subtitle,
+  badge,
 }: {
   title: string;
   subtitle?: string;
+  badge?: ReactNode;
 }) {
   return (
     <div className="mb-6">
-      <h2 className="font-display text-2xl text-white">{title}</h2>
+      <div className="flex items-center gap-3">
+        <h2 className="font-display text-2xl text-white">{title}</h2>
+        {badge}
+      </div>
       {subtitle && (
         <p className="text-sm text-muted mt-1">{subtitle}</p>
       )}

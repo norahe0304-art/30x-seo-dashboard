@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 30x SEO Dashboard
 
-## Getting Started
+A read-only Next.js dashboard over the output of a separate, private
+`seo-ops` TypeScript agent. The dashboard never runs the agent and never
+writes anything back to it; it just reads the JSON and NDJSON files the
+agent already writes to its tenant data directory and renders them.
 
-First, run the development server:
+## What it shows
+
+| Page | Source | Notes |
+|------|--------|-------|
+| `/ops` | live agent data | HITL queue: pending, approved, applied, rejected, failed proposals |
+| `/findings` | live agent data | every finding from the latest tick, ranked by severity x confidence |
+| `/proposals` | live agent data | proposed diffs, rationale, expected impact, verdicts |
+| `/daily` | demo data | daily traffic pulse, marked with a Demo data badge |
+| `/visibility` | demo data | 30 day rank and visibility trend, marked with a Demo data badge |
+| `/logs` | demo data | agent run history, marked with a Demo data badge |
+
+The three demo pages ship with realistic sample numbers so the dashboard
+looks complete on a fresh checkout, but they do not read from the agent.
+Wiring them to real data is on the roadmap; until then the badge next to
+each title is the honest signal.
+
+## Prerequisites
+
+You need a running `seo-ops` agent (a separate, private project) that
+writes to a tenant data directory on disk. This dashboard does not include
+or run that agent, it only reads its output.
+
+## Setup
 
 ```bash
+npm install
+cp .env.example .env.local
+# edit .env.local: point AGENT_DATA_DIR at your seo-ops tenant directory
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Without a real
+`AGENT_DATA_DIR`, `/ops`, `/findings`, and `/proposals` render an honest
+empty state rather than fake data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build   # production build
+npm start        # serve the production build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Configuration
 
-## Learn More
+See `.env.example` for the one variable this app reads:
+`AGENT_DATA_DIR`, the absolute path to the agent's tenant directory. The
+expected file layout under that directory is documented inline in
+`.env.example` and in `src/lib/agent-data.ts`.
 
-To learn more about Next.js, take a look at the following resources:
+## Architecture
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/app/        App router pages and API routes (see src/app/CLAUDE.md)
+src/lib/        agent-data.ts (reads $AGENT_DATA_DIR) + mock-data.ts (demo fixtures)
+src/components/ Nav + Card primitives shared by every page
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Server components read `src/lib/agent-data.ts` directly on every request,
+there is no polling, no build-time snapshot, and no database. Refresh the
+page after the agent runs a tick and you see the new state.

@@ -1,7 +1,12 @@
 /**
- * [INPUT]:  None (static mock data)
- * [OUTPUT]: Type definitions + mock data for all dashboard pages
- * [POS]:    Data layer — replaced by API routes when Agent backend is connected
+ * [INPUT]:  None (static demo data, hand-written, not read from any agent)
+ * [OUTPUT]: Type definitions + demo data consumed directly by /daily, /logs,
+ *           and /visibility — these three pages are demo only and do not
+ *           read from $AGENT_DATA_DIR. Every page that renders this data
+ *           shows a visible "Demo data" badge next to its title.
+ * [POS]:    Demo data layer for pages not yet wired to the seo-ops agent.
+ *           Findings, proposals, and ops read real agent state through
+ *           agent-data.ts instead.
  * [PROTOCOL]: update this header on dependency/export changes, then check CLAUDE.md
  */
 

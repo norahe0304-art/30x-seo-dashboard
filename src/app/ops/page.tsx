@@ -102,12 +102,10 @@ export default async function OpsPage() {
       {proposals.length === 0 && (
         <Card>
           <p className="text-muted text-sm">
-            No proposals in the queue yet. Run{" "}
-            <code className="text-accent-blue">
-              tsx scripts/seo-tick.ts jetpartners.aero --phase2 --apply
-            </code>{" "}
-            to populate. The daily cron will do this automatically once it
-            is armed.
+            No proposals in the queue yet. This dashboard only reads what the
+            seo-ops agent writes to <code className="text-accent-blue">$AGENT_DATA_DIR</code>{" "}
+            — trigger a tick from the agent itself, or wait for the daily
+            cron to run once it is armed.
           </p>
         </Card>
       )}

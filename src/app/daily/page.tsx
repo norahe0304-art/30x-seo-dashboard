@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, MetricCard, SectionHeader } from "@/components/card";
+import { Card, MetricCard, SectionHeader, DemoDataBadge } from "@/components/card";
 import {
   mockDaily,
   mockChannels,
@@ -17,6 +17,7 @@ export default function DailyPage() {
       <SectionHeader
         title="Daily Pulse"
         subtitle={`${d.date} \u2014 vs 30-day average`}
+        badge={<DemoDataBadge />}
       />
 
       {/* Status Banner */}

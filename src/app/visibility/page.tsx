@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, MetricCard, SectionHeader } from "@/components/card";
+import { Card, MetricCard, SectionHeader, DemoDataBadge } from "@/components/card";
 import { mockVisibility, type VisibilityTrend } from "@/lib/mock-data";
 import { TrendingUp, Search, Bot, DollarSign } from "lucide-react";
 
@@ -71,6 +71,7 @@ export default function VisibilityPage() {
       <SectionHeader
         title="Visibility"
         subtitle="30-day organic performance trends"
+        badge={<DemoDataBadge />}
       />
 
       {/* Summary Metrics */}
